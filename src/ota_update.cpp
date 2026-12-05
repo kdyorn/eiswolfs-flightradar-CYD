@@ -166,6 +166,12 @@ CheckInfo checkForUpdate() {
 }
 
 void pollBackground() {
+    // Hosyond-4.0"-Port (Geschenk-Geraet): KEIN automatischer Update-Check
+    // gegen das Upstream-Repo. Das Upstream-Release ist die CYD-Firmware
+    // (240x320, ILI9341) und wuerde diesen Port ueberschreiben.
+    constexpr bool BACKGROUND_CHECK_ENABLED = false;
+    if (!BACKGROUND_CHECK_ENABLED) return;
+
     uint32_t now = millis();
     if (now - lastBackgroundCheckMs < Config::OTA_BACKGROUND_CHECK_INTERVAL_MS) return;
     lastBackgroundCheckMs = now;

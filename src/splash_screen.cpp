@@ -127,7 +127,7 @@ void begin(TFT_eSPI& tft) {
 
     tft.setTextColor(UiTheme::accentColor(tft), TFT_BLACK);
     tft.setTextSize(2);
-    tft.drawString("Eiswolfs", cx, 28);
+    tft.drawString("KRO Labs", cx, 28);
     tft.drawString("Flightradar", cx, 60);
 
     tft.setTextDatum(TL_DATUM);
