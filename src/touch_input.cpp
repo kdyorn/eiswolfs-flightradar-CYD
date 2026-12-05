@@ -1,14 +1,16 @@
 #include "touch_input.h"
 #include "config.h"
-#include <SPI.h>
-#include <XPT2046_Touchscreen.h>
+#include <TFT_eSPI.h>
 #include <SD.h>
+
+extern TFT_eSPI tft;
 
 namespace TouchInput {
 
 namespace {
-    SPIClass touchSpi(VSPI);
-    XPT2046_Touchscreen touch(Config::TOUCH_CS_PIN, Config::TOUCH_IRQ_PIN);
+    // Touch laeuft ueber TFT_eSPI (TOUCH_CS in platformio.ini): Display und
+    // Touch-Chip teilen sich beim Hosyond-Board denselben SPI-Bus.
+    constexpr uint16_t Z_THRESHOLD = 350;
 
     constexpr int16_t MARGIN_PX = 24; // Abstand der Kalibrierungspunkte vom Rand
 
@@ -45,10 +47,6 @@ namespace {
 }
 
 void begin() {
-    touchSpi.begin(Config::TOUCH_CLK_PIN, Config::TOUCH_MISO_PIN,
-                    Config::TOUCH_MOSI_PIN, Config::TOUCH_CS_PIN);
-    touch.begin(touchSpi);
-    touch.setRotation(0);
     lastTapMs = millis();
 }
 
@@ -101,15 +99,27 @@ void saveCalibration() {
 
 Point rawPoint() {
     Point p;
-    p.touched = touch.touched();
+    uint16_t z = tft.getTouchRawZ();
+    p.touched = (z > Z_THRESHOLD);
     if (p.touched) {
-        TS_Point raw = touch.getPoint();
-        p.x = raw.x;
-        p.y = raw.y;
+        uint16_t rx = 0, ry = 0;
+        tft.getTouchRaw(&rx, &ry);
+        // TEMP DEBUG (Hosyond bring-up): rohe Touch-Werte im Serial Monitor.
+        static uint32_t lastDbgMs = 0;
+        if (millis() - lastDbgMs > 150) {
+            lastDbgMs = millis();
+            Serial.printf("[touch] raw x=%u y=%u z=%u\n", rx, ry, z);
+        }
+        // Hosyond 4.0": Touch-Y laeuft gegenueber dem Display umgekehrt
+        // (oben = hoher Rohwert) - hier spiegeln, damit alles Weitere
+        // (Kalibrierung, Mapping) wie beim CYD funktioniert.
+        ry = 4095 - ry;
+        p.x = (int16_t)rx;
+        p.y = (int16_t)ry;
         // TEST DIAG - siehe RawSample oben, rein passives Mitschreiben.
-        lastRawSampleValue.x = raw.x;
-        lastRawSampleValue.y = raw.y;
-        lastRawSampleValue.z = raw.z;
+        lastRawSampleValue.x = (int16_t)rx;
+        lastRawSampleValue.y = (int16_t)ry;
+        lastRawSampleValue.z = (int16_t)z;
     }
     return p;
 }

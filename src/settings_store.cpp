@@ -9,7 +9,7 @@ namespace SettingsStore {
 namespace {
     uint8_t rangeIdx = Config::DEFAULT_RANGE_INDEX;
     uint8_t adsbSourceIdx = Config::DEFAULT_ADSB_SOURCE_INDEX;
-    bool inverted = true; // Dieses Board braucht invertDisplay(true) fuer korrekte Farben (siehe main.cpp)
+    bool inverted = false; // Hosyond 4.0" (ST7796S) braucht KEINE Invertierung (CYD 2.8" schon)
     // AUS per Default - Tischmontage (180 Grad) ist ein bewusstes Opt-in
     // ueber Menue > System > Anzeige, siehe settings_store.h.
     bool rotated180 = false;

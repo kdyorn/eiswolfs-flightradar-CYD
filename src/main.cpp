@@ -1739,7 +1739,7 @@ int16_t layoutWrappedSdRequired(TFT_eSPI& tft, int16_t x, int16_t startY, int16_
 }
 
 void haltWithSdRequiredScreen() {
-    tft.invertDisplay(true);
+    tft.invertDisplay(false);
 
     tft.fillScreen(TFT_BLACK);
     tft.setTextDatum(MC_DATUM);
@@ -1902,7 +1902,7 @@ void setup() {
     tft.init();
     tft.setRotation(0);
     tft.setFreeFont(&UiFont11pt);
-    tft.invertDisplay(true);
+    tft.invertDisplay(false);
     tft.fillScreen(TFT_BLACK);
 
     // VOR dem ersten ledcWrite()/normalBacklightPwm()-Aufruf unten - sonst

@@ -412,14 +412,14 @@ namespace Config {
     constexpr uint8_t SD_SPI_MISO_PIN = 19;
     constexpr uint8_t SD_SPI_CLK_PIN  = 18;
 
-    constexpr uint8_t TOUCH_CLK_PIN  = 25;
+    constexpr uint8_t TOUCH_CLK_PIN  = 14;
     constexpr uint8_t TOUCH_CS_PIN   = 33;
-    constexpr uint8_t TOUCH_MOSI_PIN = 32;
-    constexpr uint8_t TOUCH_MISO_PIN = 39;
+    constexpr uint8_t TOUCH_MOSI_PIN = 13;
+    constexpr uint8_t TOUCH_MISO_PIN = 12;
     constexpr uint8_t TOUCH_IRQ_PIN  = 36;
 
-    constexpr int16_t SCREEN_WIDTH  = 240;
-    constexpr int16_t SCREEN_HEIGHT = 320;
+    constexpr int16_t SCREEN_WIDTH  = 320;
+    constexpr int16_t SCREEN_HEIGHT = 480;
 
     constexpr float ZONE_BLUE_KM   = 25.0f;
     constexpr float ZONE_YELLOW_KM = 10.0f;
