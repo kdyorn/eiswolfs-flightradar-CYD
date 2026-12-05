@@ -11,6 +11,9 @@ namespace {
     // Touch laeuft ueber TFT_eSPI (TOUCH_CS in platformio.ini): Display und
     // Touch-Chip teilen sich beim Hosyond-Board denselben SPI-Bus.
     constexpr uint16_t Z_THRESHOLD = 350;
+    constexpr uint32_t RELEASE_DEBOUNCE_MS = 50;
+    uint16_t peakZ = 0;
+    uint32_t lastTouchMs = 0;
 
     constexpr int16_t MARGIN_PX = 24; // Abstand der Kalibrierungspunkte vom Rand
 
@@ -102,14 +105,18 @@ Point rawPoint() {
     uint16_t z = tft.getTouchRawZ();
     p.touched = (z > Z_THRESHOLD);
     if (p.touched) {
-        uint16_t rx = 0, ry = 0;
-        tft.getTouchRaw(&rx, &ry);
-        // TEMP DEBUG (Hosyond bring-up): rohe Touch-Werte im Serial Monitor.
-        static uint32_t lastDbgMs = 0;
-        if (millis() - lastDbgMs > 150) {
-            lastDbgMs = millis();
-            Serial.printf("[touch] raw x=%u y=%u z=%u\n", rx, ry, z);
-        }
+        // Median aus 3 Messungen: Resistive Panels rauschen, ein einzelner
+        // Ausreisser darf nicht als Position durchgehen.
+        uint16_t xs[3], ys[3];
+        for (int i = 0; i < 3; i++) tft.getTouchRaw(&xs[i], &ys[i]);
+        auto median3 = [](uint16_t a, uint16_t b, uint16_t c) {
+            if (a > b) { uint16_t t = a; a = b; b = t; }
+            if (b > c) { uint16_t t = b; b = c; c = t; }
+            if (a > b) { uint16_t t = a; a = b; b = t; }
+            return b;
+        };
+        uint16_t rx = median3(xs[0], xs[1], xs[2]);
+        uint16_t ry = median3(ys[0], ys[1], ys[2]);
         // Hosyond 4.0": Touch-Y laeuft gegenueber dem Display umgekehrt
         // (oben = hoher Rohwert) - hier spiegeln, damit alles Weitere
         // (Kalibrierung, Mapping) wie beim CYD funktioniert.
@@ -154,20 +161,34 @@ Point mappedPoint() {
 
 bool wasTapped(Point& outPoint) {
     Point cur = mappedPoint();
+    uint32_t now = millis();
 
-    bool fired = false;
-    if (!cur.touched && lastTouched) {
-        // Loslassen erkannt -> Tap an der zuletzt bekannten Position melden.
-        outPoint = lastRaw;
-        fired = true;
+    if (cur.touched) {
+        uint16_t z = (uint16_t)lastRawSampleValue.z;
+        if (!lastTouched) {
+            // Neuer Druck beginnt.
+            peakZ = z;
+            lastRaw = cur;
+        } else {
+            if (z > peakZ) peakZ = z;
+            // Beim Abheben sinkt der Druck und die Position wird unzuverlaessig -
+            // dann die zuletzt gute Position behalten.
+            if (z * 10 >= peakZ * 6) lastRaw = cur;
+        }
+        lastTouched = true;
+        lastTouchMs = now;
+        return false;
     }
 
-    lastTouched = cur.touched;
-    if (cur.touched) lastRaw = cur;
-
-    if (fired) lastTapMs = millis();
-
-    return fired;
+    // Kein Touch in diesem Durchlauf. Resistive Panels flackern kurz - erst
+    // nach RELEASE_DEBOUNCE_MS ohne Kontakt gilt der Druck als beendet.
+    if (lastTouched && (now - lastTouchMs) >= RELEASE_DEBOUNCE_MS) {
+        lastTouched = false;
+        outPoint = lastRaw;
+        lastTapMs = now;
+        return true;
+    }
+    return false;
 }
 
 uint32_t msSinceLastTap() {
